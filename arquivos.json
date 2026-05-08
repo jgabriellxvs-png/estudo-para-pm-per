@@ -1,0 +1,59 @@
+{
+  "materiais": [
+    {
+      "nome": "Direito Constitucional",
+      "arquivo": "EBN Cursos - PMPE - Direito Constitucional (PÓS-EDITAL) (1).pdf",
+      "categoria": "Direito"
+    },
+    {
+      "nome": "Direitos Humanos",
+      "arquivo": "EBN Cursos - PMPE - Direitos Humanos (PÓS-EDITAL) (1).pdf",
+      "categoria": "Direito"
+    },
+    {
+      "nome": "Direitos Humanos (Complemento)",
+      "arquivo": "EBN Cursos - PMPE - Direitos Humanos (PÓS-EDITAL) (1) (1).pdf",
+      "categoria": "Direito"
+    },
+    {
+      "nome": "Estatuto da PMPE",
+      "arquivo": "EBN Cursos - PMPE - Estatuto da PMPE - Complemento (PÓS-EDITAL) (1).pdf",
+      "categoria": "Legislação"
+    },
+    {
+      "nome": "Estatuto da PMPE (Complemento)",
+      "arquivo": "EBN Cursos - PMPE - Estatuto da PMPE - Complemento (PÓS-EDITAL) (1) (1).pdf",
+      "categoria": "Legislação"
+    },
+    {
+      "nome": "Súmulas e Jurisprudências",
+      "arquivo": "EBN Cursos - PMPE - Súmulas e Jurisprudências.pdf",
+      "categoria": "Legislação"
+    },
+    {
+      "nome": "Português",
+      "arquivo": "EBN Cursos - PMPE - Português (PÓS-EDITAL) (1).pdf",
+      "categoria": "Linguagens"
+    },
+    {
+      "nome": "Raciocínio Lógico e Matemático",
+      "arquivo": "EBN Cursos - PMPE - RLM (PÓS-EDITAL) (1).pdf",
+      "categoria": "Exatas"
+    },
+    {
+      "nome": "Informática",
+      "arquivo": "EBN Cursos - PMPE - Informática (PÓS-EDITAL) (1).pdf",
+      "categoria": "Exatas"
+    },
+    {
+      "nome": "História",
+      "arquivo": "EBN-Cursos-PMPE-História-PÓS-EDITAL-1-1-1.pdf",
+      "categoria": "Humanas"
+    },
+    {
+      "nome": "Edital Verticalizado - Praça PM-PE",
+      "arquivo": "Edital verticalizado PRAÇA-PM-PE - EBN CONCURSOS (1).pdf",
+      "categoria": "Edital"
+    }
+  ]
+}

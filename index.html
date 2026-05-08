@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Estudos PM-PE</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: #0d1b2a;
+            color: #e0e0e0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .logo {
+            font-size: 5rem;
+            margin-bottom: 10px;
+        }
+
+        h1 {
+            font-size: 2.2rem;
+            color: #f0c040;
+            text-align: center;
+        }
+
+        .subtitulo {
+            color: #aaa;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            font-size: 0.8rem;
+            margin-top: 6px;
+            margin-bottom: 50px;
+            text-align: center;
+        }
+
+        .cards {
+            display: flex;
+            gap: 24px;
+            flex-wrap: wrap;
+            justify-content: center;
+            padding: 0 20px;
+        }
+
+        .card {
+            background: #1a2a3a;
+            border: 1px solid #f0c04033;
+            border-radius: 16px;
+            padding: 36px 30px;
+            width: 220px;
+            text-align: center;
+            cursor: pointer;
+            text-decoration: none;
+            color: #e0e0e0;
+            transition: border-color 0.2s, transform 0.2s;
+        }
+
+        .card:hover {
+            border-color: #f0c040;
+            transform: translateY(-4px);
+        }
+
+        .card-icon { font-size: 2.8rem; margin-bottom: 14px; }
+        .card h2 { font-size: 1.1rem; color: #f0c040; margin-bottom: 8px; }
+        .card p { font-size: 0.82rem; color: #888; line-height: 1.5; }
+
+        footer {
+            margin-top: 60px;
+            color: #444;
+            font-size: 0.78rem;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="logo">🚔</div>
+    <h1>Painel de Estudos</h1>
+    <p class="subtitulo">Polícia Militar de Pernambuco</p>
+
+    <div class="cards">
+
+        <a class="card" href="materiais.html">
+            <div class="card-icon">📚</div>
+            <h2>Materiais</h2>
+            <p>Acesse PDFs e slides organizados por matéria</p>
+        </a>
+
+        <a class="card" href="anotacoes.html">
+            <div class="card-icon">📝</div>
+            <h2>Anotações</h2>
+            <p>Escreva e salve suas anotações de estudo</p>
+        </a>
+
+        <a class="card" href="cronograma.html">
+            <div class="card-icon">📅</div>
+            <h2>Cronograma</h2>
+            <p>Organize seus horários e metas de estudo</p>
+        </a>
+
+    </div>
+
+    <footer>EBN Cursos · PMPE · Pós-Edital</footer>
+
+</body>
+</html>

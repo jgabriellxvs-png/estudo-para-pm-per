@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Materiais - PM-PE</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .upload-topo {
+            display: flex; align-items: center; gap: 12px;
+            background: #1a2a3a; border-radius: 10px;
+            padding: 12px 16px; margin-bottom: 16px;
+        }
+        .upload-topo label {
+            background: #f0c040; color: #0d1b2a;
+            padding: 8px 18px; border-radius: 8px;
+            cursor: pointer; font-weight: bold; font-size: 0.88rem;
+            white-space: nowrap;
+        }
+        .upload-topo label:hover { background: #e0b030; }
+        .upload-topo span { color: #888; font-size: 0.82rem; }
+        #inputPDF { display: none; }
+
+        .empty-state {
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            flex: 1; gap: 12px; color: #555;
+            text-align: center; padding: 40px;
+        }
+        .empty-state .icon { font-size: 3rem; }
+        .btn-del-arquivo {
+            background: none; border: none; color: #c0392b;
+            cursor: pointer; font-size: 0.9rem; padding: 0 2px; flex-shrink: 0;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <a href="index.html" class="btn-voltar">← Início</a>
+        <h1>📚 Materiais de Estudo</h1>
+        <p>Polícia Militar de Pernambuco</p>
+    </header>
+
+    <div class="upload-topo">
+        <label for="inputPDF">📂 Adicionar arquivos</label>
+        <input type="file" id="inputPDF" accept=".pdf,.png,.jpg,.jpeg" multiple>
+        <span>Arquivos salvos no navegador — sem limite de tamanho</span>
+    </div>
+
+    <div class="main" id="main" style="display:none">
+        <aside class="sidebar">
+            <div class="sidebar-top"><h3>Arquivos</h3></div>
+            <div id="categorias"></div>
+        </aside>
+
+        <section class="viewer">
+            <div class="viewer-header">
+                <span id="fileName">—</span>
+                <button class="btn-close" onclick="closeViewer()">✕ Fechar</button>
+            </div>
+            <div id="viewerContent">
+                <div class="empty-state">
+                    <div class="icon">📄</div>
+                    <p>Selecione um arquivo na lista</p>
+                </div>
+            </div>
+            <div class="nav-controls" id="navControls" style="display:none">
+                <button onclick="prevSlide()">◀ Anterior</button>
+                <span id="slideCounter">1 / 1</span>
+                <button onclick="nextSlide()">Próximo ▶</button>
+            </div>
+        </section>
+    </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+        'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+    let pdfPages = [], currentPage = 0, liAtivo = null;
+    let db;
+
+    // Abre o IndexedDB
+    const req = indexedDB.open('pmpe_materiais', 1);
+    req.onupgradeneeded = e => {
+        e.target.result.createObjectStore('arquivos', { keyPath: 'name' });
+    };
+    req.onsuccess = e => {
+        db = e.target.result;
+        carregarLista();
+    };
+
+    function dbStore(modo) {
+        return db.transaction('arquivos', modo).objectStore('arquivos');
+    }
+
+    function carregarLista() {
+        const todos = [];
+        dbStore('readonly').openCursor().onsuccess = e => {
+            const cursor = e.target.result;
+            if (cursor) { todos.push(cursor.value); cursor.continue(); }
+            else {
+                if (todos.length > 0) {
+                    document.getElementById('main').style.display = 'flex';
+                    renderSidebar(todos);
+                }
+            }
+        };
+    }
+
+    document.getElementById('inputPDF').addEventListener('change', async function () {
+        const novos = Array.from(this.files);
+        for (const f of novos) {
+            const buffer = await f.arrayBuffer();
+            const registro = { name: f.name, type: f.type, data: buffer };
+            dbStore('readwrite').put(registro);
+        }
+        this.value = '';
+        setTimeout(carregarLista, 200);
+    });
+
+    function renderSidebar(lista) {
+        const container = document.getElementById('categorias');
+        container.innerHTML = '';
+        const ul = document.createElement('ul');
+        ul.className = 'fileList';
+        lista.forEach(f => {
+            const li = document.createElement('li');
+            const icon = f.type === 'application/pdf' ? '📄' : '🖼️';
+            const nome = f.name.replace(/\.[^.]+$/, '');
+            li.innerHTML = `${icon} <span title="${f.name}">${nome}</span>
+                <button class="btn-del-arquivo" onclick="remover('${f.name}', event)">✕</button>`;
+            li.onclick = () => abrirArquivo(f, li);
+            ul.appendChild(li);
+        });
+        container.appendChild(ul);
+    }
+
+    function remover(name, e) {
+        e.stopPropagation();
+        dbStore('readwrite').delete(name);
+        closeViewer();
+        setTimeout(carregarLista, 100);
+        setTimeout(() => {
+            const ul = document.querySelector('.fileList');
+            if (!ul || ul.children.length === 0) document.getElementById('main').style.display = 'none';
+        }, 200);
+    }
+
+    function abrirArquivo(f, li) {
+        document.querySelectorAll('.fileList li').forEach(el => el.classList.remove('active'));
+        li.classList.add('active');
+        liAtivo = li;
+
+        document.getElementById('fileName').textContent = f.name.replace(/\.[^.]+$/, '');
+        document.getElementById('navControls').style.display = 'none';
+        document.getElementById('viewerContent').innerHTML = '<p class="placeholder">Carregando...</p>';
+        pdfPages = []; currentPage = 0;
+
+        if (f.type === 'application/pdf') {
+            carregarPDF(f.data);
+        } else {
+            carregarImagem(f);
+        }
+    }
+
+    function carregarImagem(f) {
+        const vc = document.getElementById('viewerContent');
+        vc.innerHTML = '';
+        const blob = new Blob([f.data], { type: f.type });
+        const url = URL.createObjectURL(blob);
+        const img = document.createElement('img');
+        img.src = url;
+        img.style.maxWidth = '100%';
+        img.style.borderRadius = '8px';
+        vc.appendChild(img);
+    }
+
+    async function carregarPDF(data) {
+        const vc = document.getElementById('viewerContent');
+        try {
+            const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(data) }).promise;
+            pdfPages = [];
+            for (let i = 1; i <= pdf.numPages; i++) {
+                const page = await pdf.getPage(i);
+                const viewport = page.getViewport({ scale: 1.5 });
+                const canvas = document.createElement('canvas');
+                canvas.width = viewport.width;
+                canvas.height = viewport.height;
+                await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+                pdfPages.push(canvas);
+            }
+            vc.innerHTML = '';
+            mostrarPagina(0);
+            if (pdfPages.length > 1) document.getElementById('navControls').style.display = 'flex';
+        } catch {
+            vc.innerHTML = '<p class="placeholder erro">❌ Erro ao carregar o PDF</p>';
+        }
+    }
+
+    function mostrarPagina(index) {
+        const vc = document.getElementById('viewerContent');
+        vc.innerHTML = '';
+        vc.appendChild(pdfPages[index]);
+        currentPage = index;
+        document.getElementById('slideCounter').textContent = `${currentPage + 1} / ${pdfPages.length}`;
+    }
+
+    function prevSlide() { if (currentPage > 0) mostrarPagina(currentPage - 1); }
+    function nextSlide() { if (currentPage < pdfPages.length - 1) mostrarPagina(currentPage + 1); }
+
+    function closeViewer() {
+        document.getElementById('viewerContent').innerHTML =
+            '<div class="empty-state"><div class="icon">📄</div><p>Selecione um arquivo na lista</p></div>';
+        document.getElementById('navControls').style.display = 'none';
+        document.getElementById('fileName').textContent = '—';
+        liAtivo = null;
+    }
+
+    document.addEventListener('keydown', e => {
+        if (e.key === 'ArrowRight') nextSlide();
+        if (e.key === 'ArrowLeft') prevSlide();
+    });
+</script>
+</body>
+</html>

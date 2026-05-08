@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anotações - PM-PE</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', sans-serif; background: #0d1b2a; color: #e0e0e0; min-height: 100vh; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+
+        header { text-align: center; padding: 20px 0 24px; position: relative; }
+        header h1 { font-size: 1.8rem; color: #f0c040; }
+        header p { color: #aaa; font-size: 0.78rem; letter-spacing: 3px; text-transform: uppercase; margin-top: 4px; }
+        .btn-voltar {
+            position: absolute; left: 0; top: 24px;
+            background: #1a2a3a; color: #f0c040;
+            border: 1px solid #f0c04055; padding: 8px 16px;
+            border-radius: 8px; text-decoration: none; font-size: 0.85rem;
+        }
+        .btn-voltar:hover { border-color: #f0c040; }
+
+        .layout { display: flex; gap: 20px; }
+
+        /* Sidebar */
+        .sidebar {
+            width: 220px; flex-shrink: 0;
+            background: #1a2a3a; border-radius: 12px;
+            padding: 16px; max-height: 82vh; overflow-y: auto;
+        }
+        .sidebar-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+        .sidebar-top h3 { color: #f0c040; font-size: 0.9rem; text-transform: uppercase; }
+        .btn-nova {
+            background: #f0c040; color: #0d1b2a;
+            border: none; padding: 5px 12px;
+            border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 0.85rem;
+        }
+        .btn-nova:hover { background: #e0b030; }
+
+        #listaNota { list-style: none; }
+        #listaNota li {
+            padding: 9px 12px; border-radius: 8px; cursor: pointer;
+            font-size: 0.83rem; margin-bottom: 4px;
+            background: #0d1b2a; border: 1px solid transparent;
+            display: flex; justify-content: space-between; align-items: center;
+            transition: border 0.2s;
+        }
+        #listaNota li:hover { border-color: #f0c04066; }
+        #listaNota li.active { border-color: #f0c040; color: #f0c040; }
+        #listaNota li span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .btn-del { background: none; border: none; color: #c0392b; cursor: pointer; font-size: 1rem; padding: 0 4px; }
+
+        /* Editor */
+        .editor-area {
+            flex: 1; background: #1a2a3a;
+            border-radius: 12px; padding: 20px;
+            display: flex; flex-direction: column; gap: 12px;
+            min-height: 82vh;
+        }
+        .editor-top { display: flex; gap: 10px; align-items: center; }
+        #tituloNota {
+            flex: 1; background: #0d1b2a; border: 1px solid #f0c04055;
+            color: #f0c040; border-radius: 8px; padding: 10px 14px;
+            font-size: 1rem; font-family: inherit;
+        }
+        #tituloNota:focus { outline: none; border-color: #f0c040; }
+
+        .toolbar { display: flex; gap: 6px; flex-wrap: wrap; }
+        .toolbar button {
+            background: #0d1b2a; color: #e0e0e0;
+            border: 1px solid #2a3a4a; padding: 6px 12px;
+            border-radius: 6px; cursor: pointer; font-size: 0.85rem;
+        }
+        .toolbar button:hover { border-color: #f0c040; color: #f0c040; }
+
+        #conteudoNota {
+            flex: 1; background: #0d1b2a;
+            border: 1px solid #2a3a4a; border-radius: 8px;
+            padding: 16px; color: #e0e0e0;
+            font-size: 0.95rem; line-height: 1.7;
+            outline: none; min-height: 400px;
+            overflow-y: auto;
+        }
+        #conteudoNota:focus { border-color: #f0c04055; }
+
+        .editor-bottom { display: flex; justify-content: space-between; align-items: center; }
+        #statusSalvo { font-size: 0.8rem; color: #888; }
+        .btn-salvar {
+            background: #f0c040; color: #0d1b2a;
+            border: none; padding: 10px 28px;
+            border-radius: 8px; cursor: pointer; font-weight: bold;
+        }
+        .btn-salvar:hover { background: #e0b030; }
+
+        .vazio { color: #555; text-align: center; margin: auto; font-size: 0.95rem; }
+
+        @media (max-width: 700px) {
+            .layout { flex-direction: column; }
+            .sidebar { width: 100%; max-height: none; }
+            .btn-voltar { position: static; display: inline-block; margin-bottom: 12px; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <a href="index.html" class="btn-voltar">← Início</a>
+        <h1>📝 Anotações</h1>
+        <p>Polícia Militar de Pernambuco</p>
+    </header>
+
+    <div class="layout">
+        <aside class="sidebar">
+            <div class="sidebar-top">
+                <h3>Notas</h3>
+                <button class="btn-nova" onclick="novaNota()">+ Nova</button>
+            </div>
+            <ul id="listaNota"></ul>
+        </aside>
+
+        <div class="editor-area" id="editorArea">
+            <p class="vazio">Selecione uma nota ou clique em <strong>+ Nova</strong></p>
+        </div>
+    </div>
+</div>
+
+<script>
+    let notas = JSON.parse(localStorage.getItem('pmpe_notas') || '[]');
+    let idAtivo = null;
+
+    function salvarStorage() {
+        localStorage.setItem('pmpe_notas', JSON.stringify(notas));
+    }
+
+    function renderLista() {
+        const ul = document.getElementById('listaNota');
+        ul.innerHTML = '';
+        notas.forEach(n => {
+            const li = document.createElement('li');
+            if (n.id === idAtivo) li.classList.add('active');
+            li.innerHTML = `<span>${n.titulo || 'Sem título'}</span>
+                <button class="btn-del" onclick="deletarNota('${n.id}', event)">🗑</button>`;
+            li.onclick = () => abrirNota(n.id);
+            ul.appendChild(li);
+        });
+    }
+
+    function novaNota() {
+        const nota = { id: Date.now().toString(), titulo: 'Nova nota', conteudo: '' };
+        notas.unshift(nota);
+        salvarStorage();
+        abrirNota(nota.id);
+        renderLista();
+    }
+
+    function abrirNota(id) {
+        idAtivo = id;
+        const nota = notas.find(n => n.id === id);
+        renderLista();
+
+        document.getElementById('editorArea').innerHTML = `
+            <div class="editor-top">
+                <input id="tituloNota" type="text" value="${nota.titulo}" placeholder="Título da nota" oninput="atualizarTitulo(this.value)">
+            </div>
+            <div class="toolbar">
+                <button onclick="fmt('bold')"><b>N</b></button>
+                <button onclick="fmt('italic')"><i>I</i></button>
+                <button onclick="fmt('underline')"><u>S</u></button>
+                <button onclick="fmt('insertUnorderedList')">• Lista</button>
+                <button onclick="fmt('insertOrderedList')">1. Lista</button>
+                <button onclick="fmt('justifyLeft')">⬅</button>
+                <button onclick="fmt('justifyCenter')">↔</button>
+                <button onclick="fmt('justifyRight')">➡</button>
+            </div>
+            <div id="conteudoNota" contenteditable="true" oninput="atualizarConteudo()">${nota.conteudo}</div>
+            <div class="editor-bottom">
+                <span id="statusSalvo">💾 Salvo automaticamente</span>
+                <button class="btn-salvar" onclick="salvarNota()">Salvar</button>
+            </div>
+        `;
+    }
+
+    function fmt(cmd) { document.execCommand(cmd, false, null); }
+
+    function atualizarTitulo(val) {
+        const nota = notas.find(n => n.id === idAtivo);
+        if (nota) { nota.titulo = val; salvarStorage(); renderLista(); }
+    }
+
+    function atualizarConteudo() {
+        const nota = notas.find(n => n.id === idAtivo);
+        if (nota) {
+            nota.conteudo = document.getElementById('conteudoNota').innerHTML;
+            salvarStorage();
+            document.getElementById('statusSalvo').textContent = '💾 Salvo automaticamente';
+        }
+    }
+
+    function salvarNota() {
+        atualizarConteudo();
+        document.getElementById('statusSalvo').textContent = '✅ Salvo!';
+    }
+
+    function deletarNota(id, e) {
+        e.stopPropagation();
+        notas = notas.filter(n => n.id !== id);
+        salvarStorage();
+        if (idAtivo === id) {
+            idAtivo = null;
+            document.getElementById('editorArea').innerHTML = '<p class="vazio">Selecione uma nota ou clique em <strong>+ Nova</strong></p>';
+        }
+        renderLista();
+    }
+
+    renderLista();
+</script>
+</body>
+</html>

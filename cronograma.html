@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cronograma - PM-PE</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', sans-serif; background: #0d1b2a; color: #e0e0e0; min-height: 100vh; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+
+        header { text-align: center; padding: 20px 0 30px; position: relative; }
+        header h1 { font-size: 1.8rem; color: #f0c040; }
+        header p { color: #aaa; font-size: 0.78rem; letter-spacing: 3px; text-transform: uppercase; margin-top: 4px; }
+        .btn-voltar {
+            position: absolute; left: 0; top: 24px;
+            background: #1a2a3a; color: #f0c040;
+            border: 1px solid #f0c04055; padding: 8px 16px;
+            border-radius: 8px; text-decoration: none; font-size: 0.85rem;
+        }
+        .btn-voltar:hover { border-color: #f0c040; }
+
+        /* Progresso geral */
+        .progresso-geral {
+            background: #1a2a3a; border-radius: 12px;
+            padding: 16px 24px; margin-bottom: 24px;
+            display: flex; align-items: center; gap: 20px;
+        }
+        .progresso-geral span { color: #f0c040; font-weight: bold; white-space: nowrap; }
+        .barra-outer { flex: 1; background: #0d1b2a; border-radius: 20px; height: 12px; }
+        .barra-inner { height: 12px; border-radius: 20px; background: #f0c040; transition: width 0.4s; }
+        #pct { color: #aaa; font-size: 0.85rem; white-space: nowrap; }
+
+        /* Grade semanal */
+        .semana { display: grid; grid-template-columns: repeat(7, 1fr); gap: 12px; }
+
+        .dia {
+            background: #1a2a3a; border-radius: 12px;
+            padding: 14px; display: flex; flex-direction: column; gap: 10px;
+            min-height: 260px;
+        }
+        .dia-header {
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .dia-nome { color: #f0c040; font-weight: bold; font-size: 0.9rem; text-transform: uppercase; }
+        .dia-hoje { background: #f0c04022; border: 1px solid #f0c040; border-radius: 6px; padding: 2px 8px; font-size: 0.7rem; color: #f0c040; }
+
+        .tarefas { list-style: none; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+        .tarefa {
+            display: flex; align-items: center; gap: 8px;
+            background: #0d1b2a; border-radius: 8px; padding: 8px 10px;
+            font-size: 0.82rem; border: 1px solid transparent;
+            transition: border 0.2s;
+        }
+        .tarefa:hover { border-color: #f0c04033; }
+        .tarefa input[type="checkbox"] { accent-color: #f0c040; width: 15px; height: 15px; cursor: pointer; flex-shrink: 0; }
+        .tarefa span { flex: 1; cursor: pointer; }
+        .tarefa span.feita { text-decoration: line-through; color: #555; }
+        .tarefa .del-t { background: none; border: none; color: #c0392b; cursor: pointer; font-size: 0.9rem; padding: 0; }
+
+        .add-tarefa {
+            display: flex; gap: 6px;
+        }
+        .add-tarefa input {
+            flex: 1; background: #0d1b2a; border: 1px solid #2a3a4a;
+            color: #e0e0e0; border-radius: 8px; padding: 7px 10px;
+            font-size: 0.82rem; font-family: inherit;
+        }
+        .add-tarefa input:focus { outline: none; border-color: #f0c04055; }
+        .add-tarefa button {
+            background: #f0c040; color: #0d1b2a;
+            border: none; border-radius: 8px; padding: 7px 12px;
+            cursor: pointer; font-weight: bold; font-size: 0.9rem;
+        }
+        .add-tarefa button:hover { background: #e0b030; }
+
+        @media (max-width: 900px) {
+            .semana { grid-template-columns: repeat(3, 1fr); }
+        }
+        @media (max-width: 600px) {
+            .semana { grid-template-columns: 1fr 1fr; }
+            .btn-voltar { position: static; display: inline-block; margin-bottom: 12px; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <a href="index.html" class="btn-voltar">← Início</a>
+        <h1>📅 Cronograma Semanal</h1>
+        <p>Polícia Militar de Pernambuco</p>
+    </header>
+
+    <div class="progresso-geral">
+        <span>Progresso da semana</span>
+        <div class="barra-outer"><div class="barra-inner" id="barraGeral" style="width:0%"></div></div>
+        <span id="pct">0%</span>
+    </div>
+
+    <div class="semana" id="semana"></div>
+</div>
+
+<script>
+    const DIAS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
+    const HOJE = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'][new Date().getDay()];
+
+    let dados = JSON.parse(localStorage.getItem('pmpe_cronograma') || '{}');
+    DIAS.forEach(d => { if (!dados[d]) dados[d] = []; });
+
+    function salvar() { localStorage.setItem('pmpe_cronograma', JSON.stringify(dados)); }
+
+    function atualizarProgresso() {
+        let total = 0, feitas = 0;
+        DIAS.forEach(d => { total += dados[d].length; feitas += dados[d].filter(t => t.feita).length; });
+        const pct = total === 0 ? 0 : Math.round((feitas / total) * 100);
+        document.getElementById('barraGeral').style.width = pct + '%';
+        document.getElementById('pct').textContent = `${feitas}/${total} (${pct}%)`;
+    }
+
+    function renderDia(dia) {
+        const col = document.getElementById('col-' + dia);
+        const ul = col.querySelector('.tarefas');
+        ul.innerHTML = '';
+        dados[dia].forEach((t, i) => {
+            const li = document.createElement('li');
+            li.className = 'tarefa';
+            li.innerHTML = `
+                <input type="checkbox" ${t.feita ? 'checked' : ''} onchange="toggleTarefa('${dia}', ${i})">
+                <span class="${t.feita ? 'feita' : ''}">${t.texto}</span>
+                <button class="del-t" onclick="deletarTarefa('${dia}', ${i})">✕</button>
+            `;
+            ul.appendChild(li);
+        });
+        atualizarProgresso();
+    }
+
+    function adicionarTarefa(dia) {
+        const input = document.getElementById('input-' + dia);
+        const texto = input.value.trim();
+        if (!texto) return;
+        dados[dia].push({ texto, feita: false });
+        salvar();
+        input.value = '';
+        renderDia(dia);
+    }
+
+    function toggleTarefa(dia, i) {
+        dados[dia][i].feita = !dados[dia][i].feita;
+        salvar();
+        renderDia(dia);
+    }
+
+    function deletarTarefa(dia, i) {
+        dados[dia].splice(i, 1);
+        salvar();
+        renderDia(dia);
+    }
+
+    // Monta a grade
+    const semana = document.getElementById('semana');
+    DIAS.forEach(dia => {
+        const col = document.createElement('div');
+        col.className = 'dia';
+        col.id = 'col-' + dia;
+        col.innerHTML = `
+            <div class="dia-header">
+                <span class="dia-nome">${dia}</span>
+                ${dia === HOJE ? '<span class="dia-hoje">Hoje</span>' : ''}
+            </div>
+            <ul class="tarefas"></ul>
+            <div class="add-tarefa">
+                <input id="input-${dia}" type="text" placeholder="+ Adicionar tarefa"
+                    onkeydown="if(event.key==='Enter') adicionarTarefa('${dia}')">
+                <button onclick="adicionarTarefa('${dia}')">+</button>
+            </div>
+        `;
+        semana.appendChild(col);
+        renderDia(dia);
+    });
+</script>
+</body>
+</html>
